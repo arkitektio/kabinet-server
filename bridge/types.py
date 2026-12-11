@@ -3,7 +3,7 @@ import hashlib
 import json
 import re
 from collections.abc import Callable, Iterable
-from typing import Optional, TypeVar
+from typing import Optional, TypeVar, cast
 
 import strawberry
 import strawberry.django
@@ -131,6 +131,11 @@ class ClientRelease:
     version: str = strawberry_django.field(description="Version string of the release.")
 
 
+def _client_name(root: auth_models.Client) -> str:
+    """Its name, else its client id: authentikate allows a nameless client."""
+    return str(root.name or root.client_id)
+
+
 @strawberry_django.type(
     auth_models.Client,
     pagination=True,
@@ -138,7 +143,11 @@ class ClientRelease:
 )
 class Client:
     id: strawberry.ID = strawberry_django.field(description="Unique ID of the client.")
-    name: str = strawberry_django.field(description="Name of the client.")
+    name: str = strawberry_django.field(
+        resolver=_client_name,
+        only=["name", "client_id"],
+        description="Name of the client.",
+    )
     client_id: str = strawberry_django.field(description="OAuth2 client ID.")
     release: ClientRelease | None = strawberry_django.field(
         description="Release associated with the client."
@@ -1070,9 +1079,9 @@ class Release:
             "requirements": release_requirements(self),
         }
         # Only when declared: an older Lok's mandate input may refuse the key.
-        if settings := release_settings(self):
+        if settings := release_settings(cast(models.Release, self)):
             manifest["settings"] = settings
-        return manifest
+        return cast(scalars.UntypedParams, manifest)
 
     @classmethod
     def get_queryset(cls, queryset: QuerySet, info: Info) -> QuerySet:
