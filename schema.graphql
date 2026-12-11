@@ -2828,6 +2828,7 @@ input InspectionInput {
   """The files the app brings: models and images its bloks call by name."""
   assets: [InspectedAssetInput!]! = []
   requirements: [RequirementInput!]!
+  settings: [SettingInput!]! = []
 }
 
 """
@@ -3787,7 +3788,7 @@ type Release @identified(by: "@kabinet/release") {
   digestPinned: Boolean!
 
   """
-  The subject manifest to pre-authorize in lok (createMandate): identifier, version, scopes and the union of flavour requirements.
+  The subject manifest to pre-authorize in lok (createMandate): identifier, version, scopes, and the union of flavour requirements and settings.
   """
   mandateManifest: UntypedParams!
 }
@@ -4414,6 +4415,18 @@ type ServiceCount {
 
   """How many of the apps require it."""
   apps: Int!
+}
+
+"""
+A value the app needs at run time (an API key), set by the user in Lok.
+"""
+input SettingInput {
+  key: String!
+  kind: String = null
+  description: String = null
+  secret: Boolean! = false
+  optional: Boolean! = false
+  default: String = null
 }
 
 """Put what a workflow created in a collaboration, as it is now"""
