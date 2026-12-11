@@ -65,6 +65,17 @@ class InspectedAssetModel(AssetInputModel):
     )
 
 
+class SettingInputModel(BaseModel):
+    """A value the app needs at run time (an API key), set by the user in Lok."""
+
+    key: str
+    kind: str | None = None
+    description: str | None = None
+    secret: bool = False
+    optional: bool = False
+    default: str | None = None
+
+
 class InspectionInputModel(BaseModel):
     spec_version: str
     """The arkitekt-spec the image wrote this with, which may be older than the release's."""
@@ -80,6 +91,7 @@ class InspectionInputModel(BaseModel):
         description="The files the app brings: models and images its bloks call by name.",
     )
     requirements: list[RequirementInputModel]
+    settings: list[SettingInputModel] = Field(default_factory=list)
 
 
 class DockerImageModel(BaseModel):

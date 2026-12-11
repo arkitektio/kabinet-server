@@ -20,6 +20,7 @@ from .models import (
     InspectionInputModel,
     ManifestInputModel,
     RequirementInputModel,
+    SettingInputModel,
 )
 
 # The members are the SAME pydantic models that are stored on the Flavour and
@@ -122,6 +123,19 @@ class RequirementInput:
 
 
 @pydantic.input(
+    SettingInputModel,
+    description="A value the app needs at run time (an API key), set by the user in Lok.",
+)
+class SettingInput:
+    key: str
+    kind: str | None = None
+    description: str | None = None
+    secret: bool = False
+    optional: bool = False
+    default: str | None = None
+
+
+@pydantic.input(
     InspectedAssetModel, description="A file the app brings, as its image holds it."
 )
 class InspectedAssetInput:
@@ -156,6 +170,10 @@ class InspectionInput:
     assets: list[InspectedAssetInput] = strawberry.field(
         default_factory=list,
         description="The files the app brings: models and images its bloks call by name",
+    )
+    settings: list[SettingInput] = strawberry.field(
+        default_factory=list,
+        description="The values the app needs at run time, set by its users in Lok",
     )
     size: int | None = strawberry.field(
         default=None, description="The size of the app in MB"

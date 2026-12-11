@@ -1058,17 +1058,21 @@ class Release:
         return release_is_pinned(self)
 
     @strawberry_django.field(
-        description="The subject manifest to pre-authorize in lok (createMandate): identifier, version, scopes and the union of flavour requirements."
+        description="The subject manifest to pre-authorize in lok (createMandate): identifier, version, scopes, and the union of flavour requirements and settings."
     )
     def mandate_manifest(self, info: Info) -> scalars.UntypedParams:
-        from bridge.approvals import release_requirements
+        from bridge.approvals import release_requirements, release_settings
 
-        return {
+        manifest = {
             "identifier": self.app.identifier,
             "version": self.version,
             "scopes": list(self.scopes or []),
             "requirements": release_requirements(self),
         }
+        # Only when declared: an older Lok's mandate input may refuse the key.
+        if settings := release_settings(self):
+            manifest["settings"] = settings
+        return manifest
 
     @classmethod
     def get_queryset(cls, queryset: QuerySet, info: Info) -> QuerySet:

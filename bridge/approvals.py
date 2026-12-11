@@ -79,6 +79,15 @@ def release_requirements(release: models.Release) -> list[dict]:
     return list(seen.values())
 
 
+def release_settings(release: models.Release) -> list[dict]:
+    """The union of the release's flavour settings (from their inspections), by key."""
+    seen: dict[str, dict] = {}
+    for flavour in release.flavours.all():
+        for setting in (flavour.inspection or {}).get("settings") or []:
+            seen.setdefault(setting.get("key"), setting)
+    return list(seen.values())
+
+
 def is_stale(approval: models.ReleaseApproval) -> bool:
     return approval.digest != release_digest(approval.release)
 
