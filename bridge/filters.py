@@ -123,14 +123,11 @@ def port_demands(info: Info, value: list[inputs.PortDemandInput], prefix: str) -
     list is ignored."""
     if len(value) == 0:
         return Q()
-    return Q(
-        **{
-            f"{prefix}id__in": managers.get_port_demand_subquery(
-                [managers.PortDemand.of(demand) for demand in value],
-                organization_id=info.context.request.organization.id,
-            )
-        }
+    subquery = managers.get_port_demand_subquery(
+        [managers.PortDemand.of(demand) for demand in value],
+        organization_id=info.context.request.organization.id,
     )
+    return Q((f"{prefix}id__in", subquery))
 
 
 @strawberry_django.order_type(
@@ -194,7 +191,8 @@ class DefinitionOrder:
     ) -> tuple[QuerySet, list[OrderBy | str]]:
         if not value:
             return queryset, []
-        existing = list(queryset.query.order_by) or list(queryset.model._meta.ordering)
+        meta = queryset.query.get_meta()
+        existing = list(queryset.query.order_by) or list(meta.ordering if meta else [])
         tie_break = [*existing, *([] if "pk" in existing else ["pk"])]
         queryset = queryset.annotate(is_deployed=deployed_in_organization(prefix))
         return queryset, [value.resolve("is_deployed"), *tie_break]
@@ -555,13 +553,10 @@ class DefinitionFilter(SharingFilterMixin):
         sets = [
             [managers.PortDemand.of(demand) for demand in demands] for demands in value
         ]
-        return Q(
-            **{
-                f"{prefix}id__in": managers.get_any_port_demand_subquery(
-                    sets, organization_id=info.context.request.organization.id
-                )
-            }
+        subquery = managers.get_any_port_demand_subquery(
+            sets, organization_id=info.context.request.organization.id
         )
+        return Q((f"{prefix}id__in", subquery))
 
     @strawberry_django.filter_field(
         description="Keep only definitions whose ports accept the given concrete objects: `demands`, for the case where each match carries the object's descriptors, checked against the port's `requires`."

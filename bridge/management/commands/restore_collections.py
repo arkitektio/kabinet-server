@@ -46,7 +46,7 @@ class Command(BaseCommand):
                 )
                 if definition is None:
                     continue
-                with transaction.atomic():
+                with transaction.atomic():  # pyright: ignore[reportGeneralTypeIssues] -- its inferred return includes the decorator form
                     store_collections(definition, names, organization)
                 restored += 1
         self.stdout.write(f"Put {restored} definition(s) in their collections")

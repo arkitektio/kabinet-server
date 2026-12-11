@@ -6,6 +6,7 @@ missing); ``restore_collections`` does it for definitions imported before. Both 
 """
 
 import copy
+from typing import cast
 
 import pytest
 import yaml
@@ -31,7 +32,7 @@ def _app_image(collections: list[str]) -> AppImageInputModel:
 @sync_to_async
 def _import(ctx: HttpContext, collections: list[str]) -> models.Definition:
     app_image = _app_image(collections)
-    upsert_app_image(app_image, ctx.request.organization)
+    upsert_app_image(app_image, cast(models.Organization, ctx.request.organization))
     return models.Definition.objects.get(
         hash=app_image.inspection.implementations[0].definition.unique_hash,
         organization=ctx.request.organization,
@@ -57,7 +58,7 @@ async def test_the_import_puts_a_definition_in_its_collections(
         ctx,
         {"f": {"inCollection": "segmentation"}},
     )
-    assert [d["id"] for d in data["definitions"]] == [str(definition.id)]
+    assert [d["id"] for d in data["definitions"]] == [str(definition.pk)]
 
     # Another definition naming the same collection joins it rather than making a second.
     await _import(ctx, ["segmentation"])

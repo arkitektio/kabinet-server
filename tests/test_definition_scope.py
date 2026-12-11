@@ -135,7 +135,7 @@ async def test_deployed_ordering_keeps_the_search_ranking(
         from authentikate.models import Client
 
         definition = models.Definition.objects.get(name=name)
-        client, _ = Client.objects.get_or_create(client_id="deployer")
+        client, _ = Client.objects.get_or_create(client_id="deployer")  # pyright: ignore[reportAttributeAccessIssue] -- authentikate's model
         backend = models.Backend.objects.create(
             organization=ctx.request.organization,
             user=ctx.request.user,

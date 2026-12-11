@@ -1,4 +1,5 @@
 import uuid
+from typing import ClassVar
 
 from arkitekt_service.service.described import Described
 from authentikate.models import Client, Organization
@@ -363,6 +364,8 @@ class App(EmbeddedDescriptionMixin, models.Model):
     ``live.arkitekt.segmentation`` to sit near a search for segmentation, and no more.
     """
 
+    objects: ClassVar[models.Manager]  # Django makes it; declared for the type checker
+
     identifier = models.CharField(max_length=4000)
     organization = models.ForeignKey(
         Organization, on_delete=models.CASCADE, related_name="apps"
@@ -407,6 +410,8 @@ class MediaStore(S3Store):
 
 
 class Release(Described):
+    objects: ClassVar[models.Manager]  # Django makes it; declared for the type checker
+    flavours: models.Manager  # the reverse of Flavour.release, likewise
     app = models.ForeignKey(App, on_delete=models.CASCADE, related_name="releases")
     version = models.CharField(max_length=400)
     scopes = models.JSONField(default=list)
@@ -457,6 +462,7 @@ class Release(Described):
 
 
 class DockerImage(models.Model):
+    objects: ClassVar[models.Manager]  # Django makes it; declared for the type checker
     image_string = models.CharField(max_length=4000)
     build_at = models.DateTimeField(null=True, blank=True)
     vetted = models.BooleanField(default=False)
@@ -472,6 +478,8 @@ class Flavour(EmbeddedDescriptionMixin, Described):
     author -- is embedded with it. Definitions remain where a semantic catalogue search is
     actually answered; this is here so a flavour list can be ranked at all.
     """
+
+    objects: ClassVar[models.Manager]  # Django makes it; declared for the type checker
 
     release = models.ForeignKey(
         Release, on_delete=models.CASCADE, related_name="flavours"
@@ -543,6 +551,7 @@ class Flavour(EmbeddedDescriptionMixin, Described):
 
 
 class Collection(models.Model):
+    objects: ClassVar[models.Manager]  # Django makes it; declared for the type checker
     name = models.CharField(max_length=1000, help_text="The name of this Collection")
     description = models.TextField(help_text="A description for the Collection")
     defined_at = models.DateTimeField(auto_created=True, auto_now_add=True)
@@ -584,6 +593,8 @@ class Definition(EmbeddedDescriptionMixin, Described):
 
     See online Documentation"""
 
+    objects: ClassVar[models.Manager]  # Django makes it; declared for the type checker
+
     flavours = models.ManyToManyField(
         Flavour,
         related_name="definitions",
@@ -603,7 +614,8 @@ class Definition(EmbeddedDescriptionMixin, Described):
         Organization, on_delete=models.CASCADE, related_name="definitions"
     )
     created_through = created_through()
-    collections = models.ManyToManyField(
+    # An instance reads it as a manager; without Django stubs the checker sees the field.
+    collections: models.Manager = models.ManyToManyField(  # pyright: ignore[reportAssignmentType]
         Collection,
         related_name="actions",
         help_text="The collections this Action belongs to",
@@ -702,6 +714,7 @@ class StateDefinition(models.Model):
 
 
 class Backend(models.Model):
+    objects: ClassVar[models.Manager]  # Django makes it; declared for the type checker
     organization = models.ForeignKey(
         Organization, on_delete=models.CASCADE, related_name="backends"
     )
@@ -757,6 +770,7 @@ class ReleaseApproval(models.Model):
 
 
 class Deployment(Described):
+    objects: ClassVar[models.Manager]  # Django makes it; declared for the type checker
     flavour = models.ForeignKey(
         Flavour,
         on_delete=models.CASCADE,

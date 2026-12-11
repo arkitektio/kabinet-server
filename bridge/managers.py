@@ -14,10 +14,9 @@ from dataclasses import dataclass
 
 from django.db.models.expressions import RawSQL
 
-from rekuest_core.inputs.types import PortMatchInput
-
 if t.TYPE_CHECKING:
-    from bridge.inputs import PortDemandInput
+    from bridge.inputs import PortDemandInput, PortDemandInputModel
+    from rekuest_core.inputs.models import PortMatchInputModel
 
 #: The constraints a port states on the objects that flow through it, by demand type: an
 #: argument ``requires``, a return ``provides``.
@@ -78,7 +77,7 @@ def accepts_object(port: str, field: str, object_param: str) -> str:
     return f"(jsonb_typeof({constraints}) IS DISTINCT FROM 'array' OR jsonb_array_length({constraints}) = 0 OR COALESCE(jsonb_path_match(%({object_param})s::jsonb, {compiled}::jsonpath, '{{}}'::jsonb, true), false))"
 
 
-def candidate_object(item: PortMatchInput) -> str:
+def candidate_object(item: PortMatchInputModel) -> str:
     """The match's descriptors as the object they describe (a repeated key: the last wins)."""
     return json.dumps(
         {descriptor.key: descriptor.value for descriptor in item.descriptors or []}
@@ -99,7 +98,7 @@ class PortDemand:
     """What the ports on one side of a definition (its args, or its returns) must look like."""
 
     kind: t.Literal["args", "returns"]
-    matches: list[PortMatchInput] | None = None
+    matches: list[PortMatchInputModel] | None = None
     force_length: int | None = None
     force_non_nullable_length: int | None = None
     force_structure_length: int | None = None
@@ -107,12 +106,14 @@ class PortDemand:
     @classmethod
     def of(cls, demand: PortDemandInput) -> PortDemand:
         """The demand a GraphQL ``PortDemandInput`` states."""
+        # The strawberry input carries its model's fields; its decorator's type hides them.
+        stated = t.cast("PortDemandInputModel", demand)
         return cls(
-            kind=_demand_kind(demand.kind.value),
-            matches=list(demand.matches) if demand.matches is not None else None,
-            force_length=demand.force_length,
-            force_non_nullable_length=demand.force_non_nullable_length,
-            force_structure_length=demand.force_structure_length,
+            kind=_demand_kind(stated.kind.value),
+            matches=list(stated.matches) if stated.matches is not None else None,
+            force_length=stated.force_length,
+            force_non_nullable_length=stated.force_non_nullable_length,
+            force_structure_length=stated.force_structure_length,
         )
 
 
@@ -132,7 +133,7 @@ def _elements(ports: str) -> str:
 
 
 def _build_match_exists(
-    match: PortMatchInput,
+    match: PortMatchInputModel,
     ports: str,
     field: str,
     id_path: str,
