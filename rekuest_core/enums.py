@@ -169,10 +169,12 @@ class CatalogValueKind(str, Enum):
     ASSET = "ASSET"
 
 
-@strawberry.enum(description="What a file an agent brings with it is: a 3D model (a binary glTF file) or an image (PNG, JPEG or WebP).")
+@strawberry.enum(description="What a file an agent brings with it is: a 3D model (a binary glTF file), an image (PNG, JPEG or WebP), a CAD file to make a part from (STEP, STL or 3MF: downloaded, never drawn), or a frame (one self-contained HTML file a `<Frame>` runs sandboxed).")
 class AssetKind(str, Enum):
     MODEL_3D = "MODEL_3D"
     IMAGE = "IMAGE"
+    CAD = "CAD"
+    FRAME = "FRAME"
 
 
 @strawberry.enum(description="When a client shows an action's own blok: RUN for a run of the action (it reads the run as `task`), ASSIGN before one, to start it (no `task`; `<args />` places the argument form, `assign.start()` starts the run).")
