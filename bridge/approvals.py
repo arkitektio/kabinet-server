@@ -36,8 +36,8 @@ def image_is_pinned(image: models.DockerImage) -> bool:
 def release_digest(release: models.Release) -> str:
     """A content digest of everything an approval vouches for.
 
-    Identity, the OAuth scopes, the union of service requirements, and each
-    flavour's image. An image addressed by tag only (no ``@sha256:``) is hashed by
+    Identity, the OAuth scopes, the union of service requirements, the settings
+    (only when there are any, so older digests hold), and each flavour's image. An image addressed by tag only (no ``@sha256:``) is hashed by
     its tag, so a rebuild pushed under the same tag is *not* detected — see
     :func:`release_is_pinned`.
     """
@@ -57,6 +57,20 @@ def release_digest(release: models.Release) -> str:
         "requirements": requirements,
         "images": [[f.name, _image_ref(f.image)] for f in flavours],
     }
+    if settings := release_settings(release):
+        payload["settings"] = sorted(
+            (
+                [
+                    s.get("key"),
+                    s.get("kind"),
+                    bool(s.get("secret")),
+                    bool(s.get("optional")),
+                    s.get("default") is not None,
+                ]
+                for s in settings
+            ),
+            key=lambda r: str(r[0]),
+        )
     return (
         DIGEST_PREFIX
         + hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()

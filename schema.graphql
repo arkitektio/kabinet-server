@@ -3790,6 +3790,11 @@ type Release @identified(by: "@kabinet/release") {
   digestPinned: Boolean!
 
   """
+  The settings the release's flavours read from Lok, by key: secrets among them are read as whoever installs it.
+  """
+  settings: [ReleaseSetting!]!
+
+  """
   The subject manifest to pre-authorize in lok (createMandate): identifier, version, scopes, and the union of flavour requirements and settings.
   """
   mandateManifest: UntypedParams!
@@ -3904,6 +3909,29 @@ input ReleaseOrder @oneOf {
   version: Ordering
   releasedAt: Ordering
   createdAt: Ordering
+}
+
+"""
+A value the app reads from Lok at run time (an API key, a license), bound when it is approved or installed.
+"""
+type ReleaseSetting {
+  """The key the app looks the value up by."""
+  key: String!
+
+  """What the value is: a value of this kind is bound to it."""
+  kind: String
+
+  """Shown to the user."""
+  description: String
+
+  """A secret (an API key, a license) the app reads as you."""
+  secret: Boolean!
+
+  """Whether the app still runs without it."""
+  optional: Boolean!
+
+  """Whether the app brings a value of its own."""
+  hasDefault: Boolean!
 }
 
 """

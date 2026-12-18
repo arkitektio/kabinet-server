@@ -1067,6 +1067,25 @@ class Release:
         return release_is_pinned(self)
 
     @strawberry_django.field(
+        description="The settings the release's flavours read from Lok, by key: secrets among them are read as whoever installs it."
+    )
+    def settings(self, info: Info) -> list["ReleaseSetting"]:
+        from bridge.approvals import release_settings
+
+        return [
+            ReleaseSetting(
+                key=s["key"],
+                kind=s.get("kind"),
+                description=s.get("description"),
+                secret=bool(s.get("secret")),
+                optional=bool(s.get("optional")),
+                has_default=s.get("default") is not None,
+            )
+            for s in release_settings(cast(models.Release, self))
+            if s.get("key")
+        ]
+
+    @strawberry_django.field(
         description="The subject manifest to pre-authorize in lok (createMandate): identifier, version, scopes, and the union of flavour requirements and settings."
     )
     def mandate_manifest(self, info: Info) -> scalars.UntypedParams:
@@ -1225,6 +1244,30 @@ class LabelSelector(Selector):
 
     key: str
     value: str | None = None
+
+
+@strawberry.type(
+    description="A value the app reads from Lok at run time (an API key, a license), bound when it is approved or installed."
+)
+class ReleaseSetting:
+    key: str = strawberry.field(description="The key the app looks the value up by.")
+    kind: str | None = strawberry.field(
+        default=None,
+        description="What the value is: a value of this kind is bound to it.",
+    )
+    description: str | None = strawberry.field(
+        default=None, description="Shown to the user."
+    )
+    secret: bool = strawberry.field(
+        default=False,
+        description="A secret (an API key, a license) the app reads as you.",
+    )
+    optional: bool = strawberry.field(
+        default=False, description="Whether the app still runs without it."
+    )
+    has_default: bool = strawberry.field(
+        default=False, description="Whether the app brings a value of its own."
+    )
 
 
 @strawberry.type(
