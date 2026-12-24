@@ -148,7 +148,7 @@ class AppImageInputModel(BaseModel):
     @field_validator("inspection", mode="before")
     @classmethod
     def _snake_case_inspection(cls, value: object) -> object:
-        """Config files write the inspection in camelCase (``allowProbe``, ``isTestFor``).
+        """Config files write the inspection in camelCase (``isTestFor``).
 
         ``rekuest_core`` models read snake_case, so the camelCase variants are renamed before
         validation. Data
