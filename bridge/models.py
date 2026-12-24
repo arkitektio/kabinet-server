@@ -633,9 +633,6 @@ class Definition(EmbeddedDescriptionMixin, Described):
     interfaces = models.JSONField(
         default=list, help_text="Intercae that we use to interpret the meta data"
     )
-    port_groups = models.JSONField(
-        default=list, help_text="Intercae that we use to interpret the meta data"
-    )
     name = models.CharField(
         max_length=1000, help_text="The cleartext name of this Action"
     )

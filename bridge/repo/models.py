@@ -148,10 +148,10 @@ class AppImageInputModel(BaseModel):
     @field_validator("inspection", mode="before")
     @classmethod
     def _snake_case_inspection(cls, value: object) -> object:
-        """Config files write the inspection in camelCase (``portGroups``, ``isDev``, ``isTestFor``).
+        """Config files write the inspection in camelCase (``allowProbe``, ``isTestFor``).
 
-        ``rekuest_core`` models read snake_case and now forbid unknown keys, so the camelCase
-        variants -- which used to be dropped silently -- are renamed before validation. Data
+        ``rekuest_core`` models read snake_case, so the camelCase variants are renamed before
+        validation. Data
         arriving through GraphQL is already snake_case; renaming is a no-op there.
         """
         return _snake_case_keys(value)

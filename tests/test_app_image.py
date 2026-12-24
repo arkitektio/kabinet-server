@@ -186,10 +186,10 @@ async def test_create_app_image_persists_bloks(
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.asyncio
-async def test_create_app_image_persists_definition_kind_and_port_groups(
+async def test_create_app_image_persists_definition_kind(
     authenticated_context: HttpContext,
 ) -> None:
-    """Definitions used to be stored with an empty kind (unservable as the ActionKind enum) and no port groups."""
+    """Definitions used to be stored with an empty kind (unservable as the ActionKind enum)."""
     from bridge.models import Definition
 
     payload = _app_image_input()
@@ -204,7 +204,6 @@ async def test_create_app_image_persists_definition_kind_and_port_groups(
                 "pure": True,
                 "args": [{"key": "exposure", "kind": "FLOAT", "nullable": False}],
                 "returns": [],
-                "portGroups": [{"key": "camera", "ports": ["exposure"]}],
             },
         }
     ]
@@ -214,4 +213,3 @@ async def test_create_app_image_persists_definition_kind_and_port_groups(
     definition = await Definition.objects.aget(name="Scan")
     assert definition.kind == "GENERATOR"
     assert definition.pure is True
-    assert definition.port_groups[0]["key"] == "camera"

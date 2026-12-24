@@ -114,7 +114,6 @@ def upsert_app_image(
             description=definition.description or "",
             args=[port.model_dump() for port in definition.args],
             returns=[port.model_dump() for port in definition.returns],
-            port_groups=[group.model_dump() for group in definition.port_groups],
             kind=definition.kind.value
             if hasattr(definition.kind, "value")
             else definition.kind,
@@ -141,8 +140,8 @@ def store_collections(
 ) -> None:
     """Put ``definition`` in the collections its declaration names, as rekuest's registration
     does for an action (takt, ``upsert_implementation``): by ``(organization, name)``, created
-    when missing. Collections are part of the definition's hash, so a row's set never differs
-    between the flavours that provide it."""
+    when missing. A definition is one row for every flavour that provides it, and its hash is its
+    contract alone: like its name, its collections are those of the flavour imported last."""
     definition.collections.set(
         [
             models.Collection.objects.get_or_create(
