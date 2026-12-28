@@ -71,6 +71,7 @@ class FakeRegistry:
         image: str | None = None,
         inspection: dict | None = None,
         spec_version: str | int | None = "8.0.0",
+        capabilities: list[dict] | None = None,
     ) -> None:
         """Push a release descriptor under a tag, with one flavour whose image sits beside it.
 
@@ -94,6 +95,7 @@ class FakeRegistry:
                     "image": image or self.image(repository, f"{version}-vanilla"),
                     "selectors": app_image["selectors"],
                     "inspection": app_image["inspection"],
+                    **({"capabilities": capabilities} if capabilities else {}),
                 }
             ],
         }
@@ -521,6 +523,46 @@ async def test_a_release_says_which_spec_wrote_it(
     assert _versions(repo) == [("1.0.0", None)]
     flavour = await models.Flavour.objects.aget(repo_id=repo["id"])
     assert flavour.inspection["spec_version"] == "7.1.0"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+async def test_a_release_says_what_it_must_be_granted(
+    authenticated_context: HttpContext, registry: FakeRegistry
+) -> None:
+    """And that it needs nothing is told apart from a release too old to say."""
+    shm = {"kind": "shared_memory", "name": "shm", "min": 2048}
+    # A kind from after this kabinet: the deployer has to hear of it.
+    newer = {"kind": "teleporter", "name": "t", "required": False}
+    registry.release("org/ome", "1.0.0", "1.0.0", spec_version="8.0.0")
+    registry.release("org/ome", "2.0.0", "2.0.0", spec_version="14.14.0")
+    registry.release(
+        "org/ome",
+        "3.0.0",
+        "3.0.0",
+        spec_version="14.14.0",
+        capabilities=[shm, newer],
+    )
+    await import_repo(authenticated_context, registry.reference("org/ome"))
+
+    stated = {}
+    async for release in models.Release.objects.all():
+        answer = await execute(
+            "query ($id: ID!) { release(id: $id) { capabilities { kind min required } flavours { capabilities { kind min required } } } }",
+            authenticated_context,
+            {"id": str(release.pk)},
+        )
+        stated[release.version] = answer["release"]["capabilities"]
+        [flavour] = answer["release"]["flavours"]
+        assert flavour["capabilities"] == stated[release.version]
+    assert stated == {
+        "1.0.0": None,
+        "2.0.0": [],
+        "3.0.0": [
+            {"kind": "shared_memory", "min": 2048, "required": True},
+            {"kind": "teleporter", "min": None, "required": False},
+        ],
+    }
 
 
 @pytest.mark.django_db(transaction=True)

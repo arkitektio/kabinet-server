@@ -488,6 +488,11 @@ class Flavour(EmbeddedDescriptionMixin, Described):
     deployment_id = models.CharField(max_length=400, default=uuid.uuid4)
     flavour = models.CharField(max_length=400, default="vanilla")
     selectors = models.JSONField(default=list)
+    capabilities = models.JSONField(
+        null=True,
+        blank=True,
+        help_text="What it must be granted where it runs (arkitekt-spec's capabilities); null when its release could not say.",
+    )
     repo = models.ForeignKey(
         Repo, on_delete=models.CASCADE, related_name="flavours", null=True, blank=True
     )

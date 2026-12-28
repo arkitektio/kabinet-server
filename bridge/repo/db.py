@@ -84,6 +84,12 @@ def upsert_app_image(
         deployment_id=app_image.app_image_id,
         flavour=app_image.app_image_id,
         selectors=[selector.model_dump() for selector in app_image.selectors],
+        capabilities=None
+        if app_image.capabilities is None
+        else [
+            capability.model_dump(exclude_none=True)
+            for capability in app_image.capabilities
+        ],
         repo=repo,
         image=image,
         manifest=manifest.model_dump(),

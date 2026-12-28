@@ -16,6 +16,7 @@ from django.utils import timezone
 from kante.context import Organization, User
 
 from bridge import models
+from bridge.repo.capabilities import fingerprint
 
 DIGEST_PREFIX = "sha256:"
 
@@ -37,7 +38,7 @@ def release_digest(release: models.Release) -> str:
     """A content digest of everything an approval vouches for.
 
     Identity, the OAuth scopes, the union of service requirements, the settings
-    (only when there are any, so older digests hold), and each flavour's image. An image addressed by tag only (no ``@sha256:``) is hashed by
+    and the capabilities (each only when there are any, so older digests hold), and each flavour's image. An image addressed by tag only (no ``@sha256:``) is hashed by
     its tag, so a rebuild pushed under the same tag is *not* detected — see
     :func:`release_is_pinned`.
     """
@@ -71,6 +72,8 @@ def release_digest(release: models.Release) -> str:
             ),
             key=lambda r: str(r[0]),
         )
+    if capabilities := release_capabilities(release):
+        payload["capabilities"] = sorted(map(fingerprint, capabilities))
     return (
         DIGEST_PREFIX
         + hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
@@ -102,6 +105,17 @@ def release_settings(release: models.Release) -> list[dict]:
     return list(seen.values())
 
 
+def release_capabilities(release: models.Release) -> list[dict] | None:
+    """The union of what the release's flavours must be granted; None if none of them could say."""
+    stated = [f.capabilities for f in release.flavours.all()]
+    if all(capabilities is None for capabilities in stated):
+        return None
+    seen: dict[str, dict] = {}
+    for capability in (c for capabilities in stated for c in capabilities or []):
+        seen.setdefault(fingerprint(capability), capability)
+    return list(seen.values())
+
+
 def is_stale(approval: models.ReleaseApproval) -> bool:
     return approval.digest != release_digest(approval.release)
 
@@ -127,7 +141,7 @@ def check_deployable(
         )
     if is_stale(approval):
         raise ApprovalError(
-            "The release changed since it was approved (scopes, requirements or images); it needs to be approved again."
+            "The release changed since it was approved (scopes, requirements, capabilities or images); it needs to be approved again."
         )
 
 

@@ -18,6 +18,7 @@ from rekuest_core.inputs.models import (
     check_blok_target,
 )
 
+from .capabilities import STATED_SINCE, CapabilityModel
 from .selectors import Selector
 
 
@@ -139,6 +140,8 @@ class AppImageInputModel(BaseModel):
     flavour_name: str | None = Field(default=None, alias="flavourName")
     manifest: ManifestInputModel
     selectors: list[SelectorInputModel]
+    # None: whoever wrote it could not say.
+    capabilities: list[CapabilityModel] | None = None
     app_image_id: str = Field(alias="appImageId")
     inspection: InspectionInputModel
     image: DockerImageModel
@@ -200,6 +203,7 @@ class ReleaseFlavourModel(BaseModel):
     image: str
     platforms: list[str] = Field(default_factory=list)
     selectors: list[SelectorInputModel] = Field(default_factory=list)
+    capabilities: list[CapabilityModel] | None = None
     inspection: InspectionInputModel
     built_at: datetime.datetime | None = None
 
@@ -221,11 +225,12 @@ class ReleaseFlavourModel(BaseModel):
     def to_app_image(self, manifest: ManifestInputModel) -> AppImageInputModel:
         """The app image this flavour is, in the shape the catalogue is written from."""
         return AppImageInputModel(
-            flavour_name=self.name,
+            flavourName=self.name,
             manifest=manifest,
             selectors=self.selectors,
+            capabilities=self.capabilities,
             # The digest is the one thing that names this build and nothing else.
-            app_image_id=self.image.rsplit("@sha256:", 1)[1],
+            appImageId=self.image.rsplit("@sha256:", 1)[1],
             inspection=self.inspection,
             image=DockerImageModel(image_string=self.image, build_at=self.built_at),
         )
@@ -244,6 +249,16 @@ class ReleaseDescriptorModel(BaseModel):
     revision: str | None = None
     source: str | None = None
     flavours: list[ReleaseFlavourModel] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _none_named_is_none_needed(self) -> "ReleaseDescriptorModel":
+        """The key is left out when a flavour needs none: by a spec that knows them, that is said."""
+        numbers = tuple(int(part) for part in re.findall(r"\d+", self.spec_version)[:2])
+        if numbers >= STATED_SINCE:
+            for flavour in self.flavours:
+                if flavour.capabilities is None:
+                    flavour.capabilities = []
+        return self
 
 
 #: What reads a release: the lowest major of arkitekt-spec a model reads, lowest first. A format

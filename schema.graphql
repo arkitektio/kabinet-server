@@ -449,6 +449,7 @@ input AppImageInput {
   flavourName: String = null
   manifest: ManifestInput!
   selectors: [SelectorInput!]!
+  capabilities: [CapabilityInput!] = null
   appImageId: String!
   inspection: InspectionInput!
   image: DockerImageInput!
@@ -1011,6 +1012,61 @@ type CPUSelector implements Selector {
   The CPU architecture the image is built for (docker platform / kubernetes.io/arch values, e.g. 'amd64', 'arm64').
   """
   arch: String
+}
+
+"""
+Something a flavour must be granted where it runs: a device, a folder, shared memory, the internet. Which fields are set depends on the kind.
+"""
+type Capability {
+  """
+  container_engine, device, folder, host_network, internet, linux_capability or shared_memory; a newer release may name another.
+  """
+  kind: String!
+
+  """What it is called within the flavour."""
+  name: String!
+
+  """Why the app needs it."""
+  description: String
+
+  """Whether the app does not run without it."""
+  required: Boolean!
+
+  """Where a socket, device or folder appears in the container."""
+  target: String
+
+  """folder: whether the app only reads it."""
+  readOnly: Boolean
+
+  """device: video, serial, usb, dri or other."""
+  deviceClass: String
+
+  """linux_capability: which, without `CAP_`."""
+  cap: String
+
+  """shared_memory: how much, in MB."""
+  min: Int
+
+  """
+  internet: the hosts it reaches; none is any. Declared by the app, not enforced.
+  """
+  hosts: [String!]!
+}
+
+"""
+Something the app must be granted where it runs (a device, shared memory, the internet).
+"""
+input CapabilityInput {
+  kind: String!
+  name: String!
+  description: String = null
+  required: Boolean! = true
+  target: String = null
+  readOnly: Boolean = null
+  deviceClass: String = null
+  cap: String = null
+  min: Int = null
+  hosts: [String!]! = []
 }
 
 """
@@ -2270,6 +2326,11 @@ type Flavour @identified(by: "@kabinet/flavour") {
   The hardware/capability selectors a backend must satisfy to run this flavour.
   """
   selectors: [Selector!]!
+
+  """
+  What the deployer must grant it. Null when its release is from before one could say so.
+  """
+  capabilities: [Capability!]
 
   """The services this flavour requires in order to run."""
   requirements: [Requirement!]!
@@ -3656,7 +3717,7 @@ type Release @identified(by: "@kabinet/release") {
   logoBlok: FlavourBlok
 
   """
-  The digest an approval of this release is pinned to (identity, scopes, requirements, images). Changes whenever the release is re-published differently.
+  The digest an approval of this release is pinned to (identity, scopes, requirements, settings, capabilities, images). Changes whenever the release is re-published differently.
   """
   approvalDigest: String!
 
@@ -3669,6 +3730,11 @@ type Release @identified(by: "@kabinet/release") {
   The settings the release's flavours read from Lok, by key: secrets among them are read as whoever installs it.
   """
   settings: [ReleaseSetting!]!
+
+  """
+  What the release's flavours must be granted where they run. Null when the release is from before one could say so: that it needs none is then not known.
+  """
+  capabilities: [Capability!]
 
   """
   The newer release an app running this one can be updated to, and what it asks for besides. Null when this is the newest. By version, without pre-releases; on a channel, its latest build.
@@ -3830,6 +3896,9 @@ type ReleaseUpdate {
 
   """The settings it reads besides, or reads as another kind."""
   settings: [ReleaseSetting!]!
+
+  """What it must be granted besides, or on other terms."""
+  capabilities: [Capability!]!
 
   """Whether it asks for anything besides: if not, only the images change."""
   asksForMore: Boolean!

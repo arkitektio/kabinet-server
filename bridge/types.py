@@ -1051,7 +1051,7 @@ class Release:
         return None
 
     @strawberry_django.field(
-        description="The digest an approval of this release is pinned to (identity, scopes, requirements, images). Changes whenever the release is re-published differently."
+        description="The digest an approval of this release is pinned to (identity, scopes, requirements, settings, capabilities, images). Changes whenever the release is re-published differently."
     )
     def approval_digest(self, info: Info) -> str:
         from bridge.approvals import release_digest
@@ -1075,6 +1075,15 @@ class Release:
         return as_settings(release_settings(cast(models.Release, self)))
 
     @strawberry_django.field(
+        description="What the release's flavours must be granted where they run. Null when the release is from before one could say so: that it needs none is then not known."
+    )
+    def capabilities(self, info: Info) -> list["Capability"] | None:
+        from bridge.approvals import release_capabilities
+
+        stated = release_capabilities(cast(models.Release, self))
+        return None if stated is None else as_capabilities(stated)
+
+    @strawberry_django.field(
         description="The newer release an app running this one can be updated to, and what it asks for besides. Null when this is the newest. By version, without pre-releases; on a channel, its latest build."
     )
     def update(self, info: Info) -> Optional["ReleaseUpdate"]:
@@ -1088,7 +1097,13 @@ class Release:
             scopes=found.scopes,
             requirements=[Requirement(**r) for r in found.requirements],
             settings=as_settings(found.settings),
-            asks_for_more=bool(found.scopes or found.requirements or found.settings),
+            capabilities=as_capabilities(found.capabilities),
+            asks_for_more=bool(
+                found.scopes
+                or found.requirements
+                or found.settings
+                or found.capabilities
+            ),
         )
 
     @strawberry_django.field(
@@ -1276,6 +1291,47 @@ class ReleaseSetting:
     )
 
 
+@strawberry.type(
+    description="Something a flavour must be granted where it runs: a device, a folder, shared memory, the internet. Which fields are set depends on the kind."
+)
+class Capability:
+    kind: str = strawberry.field(
+        description="container_engine, device, folder, host_network, internet, linux_capability or shared_memory; a newer release may name another."
+    )
+    name: str = strawberry.field(description="What it is called within the flavour.")
+    description: str | None = strawberry.field(
+        default=None, description="Why the app needs it."
+    )
+    required: bool = strawberry.field(
+        default=True, description="Whether the app does not run without it."
+    )
+    target: str | None = strawberry.field(
+        default=None,
+        description="Where a socket, device or folder appears in the container.",
+    )
+    read_only: bool | None = strawberry.field(
+        default=None, description="folder: whether the app only reads it."
+    )
+    device_class: str | None = strawberry.field(
+        default=None, description="device: video, serial, usb, dri or other."
+    )
+    cap: str | None = strawberry.field(
+        default=None, description="linux_capability: which, without `CAP_`."
+    )
+    min: int | None = strawberry.field(
+        default=None, description="shared_memory: how much, in MB."
+    )
+    hosts: list[str] = strawberry.field(
+        default_factory=list,
+        description="internet: the hosts it reaches; none is any. Declared by the app, not enforced.",
+    )
+
+
+def as_capabilities(stored: list[dict]) -> list[Capability]:
+    """Capabilities as a flavour stores them, as the API shows them."""
+    return [Capability(**capability) for capability in stored]
+
+
 def as_settings(stored: list[dict]) -> list[ReleaseSetting]:
     """Settings as an inspection stores them, as the API shows them."""
     return [
@@ -1325,6 +1381,9 @@ class ReleaseUpdate:
     )
     settings: list[ReleaseSetting] = strawberry.field(
         description="The settings it reads besides, or reads as another kind."
+    )
+    capabilities: list[Capability] = strawberry.field(
+        description="What it must be granted besides, or on other terms."
     )
     asks_for_more: bool = strawberry.field(
         description="Whether it asks for anything besides: if not, only the images change."
@@ -1463,6 +1522,13 @@ class Flavour:
     )
     def selectors(self, info: Info) -> list[types.Selector]:
         return self.get_selectors()
+
+    @strawberry_django.field(
+        description="What the deployer must grant it. Null when its release is from before one could say so."
+    )
+    def capabilities(self) -> list[Capability] | None:
+        stored = self.capabilities
+        return None if stored is None else as_capabilities(stored)
 
     @strawberry_django.field(
         description="The services this flavour requires in order to run."

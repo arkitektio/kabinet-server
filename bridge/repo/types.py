@@ -13,6 +13,7 @@ from rekuest_core.inputs.types import (
 )
 
 from . import selectors
+from .capabilities import CapabilityModel
 from .models import (
     AppImageInputModel,
     DockerImageModel,
@@ -112,6 +113,23 @@ class SelectorInput:
 
 
 selector_types = union_member_types(SelectorInput)
+
+
+@pydantic.input(
+    CapabilityModel,
+    description="Something the app must be granted where it runs (a device, shared memory, the internet).",
+)
+class CapabilityInput:
+    kind: str
+    name: str
+    description: str | None = None
+    required: bool = True
+    target: str | None = None
+    read_only: bool | None = None
+    device_class: str | None = strawberry.field(default=None, name="deviceClass")
+    cap: str | None = None
+    min: int | None = None
+    hosts: list[str] = strawberry.field(default_factory=list)
 
 
 @pydantic.input(RequirementInputModel)
@@ -223,6 +241,10 @@ class AppImageInput:
     manifest: ManifestInput
     selectors: list[SelectorInput] = strawberry.field(
         description="The selectors are used to place this image on the actions"
+    )
+    capabilities: list[CapabilityInput] | None = strawberry.field(
+        default=None,
+        description="What the app must be granted where it runs. Left out: not stated.",
     )
     app_image_id: str = strawberry.field(
         description="The unique identifier for the app_image"

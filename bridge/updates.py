@@ -5,7 +5,12 @@ from dataclasses import dataclass
 from typing import cast
 
 from bridge import models
-from bridge.approvals import release_requirements, release_settings
+from bridge.approvals import (
+    release_capabilities,
+    release_requirements,
+    release_settings,
+)
+from bridge.repo.capabilities import fingerprint
 
 
 @dataclass
@@ -16,6 +21,7 @@ class Update:
     scopes: list[str]
     requirements: list[dict]
     settings: list[dict]
+    capabilities: list[dict]
 
 
 def version_key(version: str) -> tuple[tuple[int, ...], bool] | None:
@@ -69,6 +75,7 @@ def update_of(release: models.Release) -> Update | None:
         (s.get("key"), s.get("kind"), bool(s.get("secret")))
         for s in release_settings(release)
     }
+    granted = {fingerprint(c) for c in release_capabilities(release) or []}
     return Update(
         release=newer,
         scopes=sorted(set(_scopes(newer)) - set(_scopes(release))),
@@ -79,5 +86,10 @@ def update_of(release: models.Release) -> Update | None:
             s
             for s in release_settings(newer)
             if (s.get("key"), s.get("kind"), bool(s.get("secret"))) not in settings
+        ],
+        capabilities=[
+            c
+            for c in release_capabilities(newer) or []
+            if fingerprint(c) not in granted
         ],
     )

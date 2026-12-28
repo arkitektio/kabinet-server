@@ -10,7 +10,7 @@ from tests.utils import execute
 UPDATE = """
     query ($id: ID!) {
         release(id: $id) {
-            update { release { version } scopes requirements { service } settings { key } asksForMore }
+            update { release { version } scopes requirements { service } settings { key } capabilities { kind name } asksForMore }
         }
     }
 """
@@ -58,6 +58,7 @@ async def test_an_update_is_the_highest_version_and_names_what_it_adds(
         "scopes": [],
         "requirements": [],
         "settings": [],
+        "capabilities": [],
         "asksForMore": False,
     }
 
@@ -68,6 +69,7 @@ async def test_an_update_is_the_highest_version_and_names_what_it_adds(
         flavour = release.flavours.get()
         flavour.requirements = [{"key": "new", "service": "live.arkitekt.new"}]
         flavour.inspection = {"settings": [{"key": "token", "secret": True}]}
+        flavour.capabilities = [{"kind": "internet", "name": "models", "hosts": []}]
         flavour.save()
 
     await sync_to_async(_ask_for_more)()
@@ -77,6 +79,7 @@ async def test_an_update_is_the_highest_version_and_names_what_it_adds(
     assert update["scopes"] == ["write:everything"] and update["asksForMore"]
     assert [r["service"] for r in update["requirements"]] == ["live.arkitekt.new"]
     assert [s["key"] for s in update["settings"]] == ["token"]
+    assert update["capabilities"] == [{"kind": "internet", "name": "models"}]
 
     assert (await execute(UPDATE, authenticated_context, {"id": str(newest)}))[
         "release"
