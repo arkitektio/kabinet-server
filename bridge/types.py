@@ -1700,6 +1700,12 @@ class Backend:
     kind: str = strawberry_django.field(
         description="The kind of backend (its runtime type)."
     )
+    instance_id: str | None = strawberry_django.field(
+        description="What tells this installation of the deployer from others on its device."
+    )
+    last_heartbeat: datetime.datetime = strawberry_django.field(
+        description="When its deployer last declared it. A running one does so about once a minute; when it stops, the statuses of its pods go stale."
+    )
     pods: list["Pod"] = strawberry_django.field(
         description="The pods currently running on this backend."
     )

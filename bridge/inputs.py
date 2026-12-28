@@ -352,6 +352,10 @@ class DeclareBackendInputModel(BaseModel):
 
     name: str = Field(description="The human-readable name of the backend.")
     kind: str = Field(description="The kind of backend (its runtime type).")
+    instance_id: str | None = Field(
+        default=None,
+        description="What tells this installation of the app from others on its device. With it, a new release of the app keeps the backend.",
+    )
 
 
 @pydantic.input(
@@ -363,6 +367,7 @@ class DeclareBackendInput:
 
     name: str
     kind: str
+    instance_id: str | None = None
 
 
 class QualifierInputModel(BaseModel):

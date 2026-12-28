@@ -285,7 +285,7 @@ class Mutation:
     )
     declare_backend: types.Backend = mutation(
         resolver=mutations.declare_backend,
-        description="Declare (register or update) a backend for the current client.",
+        description="Declare (register or update) your backend. Declaring it again is its heartbeat.",
     )
     declare_resource: types.Resource = mutation(
         resolver=mutations.declare_resource,

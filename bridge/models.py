@@ -716,7 +716,14 @@ class Backend(models.Model):
         Organization, on_delete=models.CASCADE, related_name="backends"
     )
     user = models.ForeignKey(get_user_model(), on_delete=models.CASCADE)
+    #: The client that declared it last: a new release of the deployer is a new client.
     client = models.ForeignKey(Client, on_delete=models.CASCADE)
+    instance_id = models.CharField(
+        max_length=1000,
+        null=True,
+        blank=True,
+        help_text="What tells this installation of the deployer from others on its device",
+    )
     last_heartbeat = models.DateTimeField(auto_now=True)
     kind = models.CharField(max_length=1000, default="unknown")
     name = models.CharField(max_length=1000, default="unset")

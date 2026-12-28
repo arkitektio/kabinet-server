@@ -817,6 +817,16 @@ type Backend {
   """The kind of backend (its runtime type)."""
   kind: String!
 
+  """
+  What tells this installation of the deployer from others on its device.
+  """
+  instanceId: String
+
+  """
+  When its deployer last declared it. A running one does so about once a minute; when it stops, the statuses of its pods go stale.
+  """
+  lastHeartbeat: DateTime!
+
   """The pods currently running on this backend."""
   pods(filters: PodFilter, ordering: [PodOrder!]! = [], pagination: OffsetPaginationInput): [Pod!]!
 
@@ -1670,6 +1680,11 @@ input DeclareBackendInput {
 
   """The kind of backend (its runtime type)."""
   kind: String!
+
+  """
+  What tells this installation of the app from others on its device. With it, a new release of the app keeps the backend.
+  """
+  instanceId: String = null
 }
 
 """Input for declaring (registering or updating) a resource on a backend."""
@@ -2877,7 +2892,9 @@ type Mutation {
   """Attach a captured log dump to a pod."""
   dumpLogs(input: DumpLogsInput!): LogDump! @auth(required_scopes: ["kabinet_deploy"], any_role_of: ["kabinet_deployer"])
 
-  """Declare (register or update) a backend for the current client."""
+  """
+  Declare (register or update) your backend. Declaring it again is its heartbeat.
+  """
   declareBackend(input: DeclareBackendInput!): Backend! @auth(required_scopes: ["kabinet_deploy"], any_role_of: ["kabinet_deployer"])
 
   """Declare (register or update) a resource on one of your backends."""

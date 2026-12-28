@@ -6,7 +6,7 @@ from kante.types import Info
 
 from bridge import inputs, models, types
 from bridge.scoping import aget_for_org
-from bridge.utils import aget_backend_for_info
+from bridge.utils import afind_declared_backend
 from kabinet_server.contract import ADMIN
 from kabinet_server.service import service
 
@@ -14,15 +14,27 @@ from kabinet_server.service import service
 async def declare_backend(
     info: Info, input: inputs.DeclareBackendInput
 ) -> types.Backend:
-    """Declare (register or update) a backend for the current client."""
+    """Declare (register or update) the caller's backend. Declaring it again is its heartbeat."""
     parsed = input.to_pydantic()
 
-    backend = await aget_backend_for_info(info)
+    request = info.context.request
+    declared: dict[str, object] = {
+        "client": request.client,
+        "name": parsed.name,
+        "kind": parsed.kind,
+    }
+    if parsed.instance_id is not None:
+        declared["instance_id"] = parsed.instance_id
+
+    backend = await afind_declared_backend(info, parsed.name, parsed.instance_id)
+    if backend is None:
+        return await models.Backend.objects.acreate(
+            user=request.user, organization=request.organization, **declared
+        )
 
     declared_kind = backend.kind != parsed.kind
-    backend.name = parsed.name
-    backend.kind = parsed.kind
-
+    for field, value in declared.items():
+        setattr(backend, field, value)
     await backend.asave()
 
     if declared_kind:
