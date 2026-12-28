@@ -333,6 +333,11 @@ contract = Contract(
             "Delete the stored objects of deleted data after the grace period, and of uploads never finished",
             schedule="daily 03:00",
         ),
+        "rescan_repos": Job(
+            ("rescan_repos",),
+            "Read every tracked repository again, so new releases show up",
+            schedule="daily 04:00",
+        ),
         "restore_descriptors": Job(
             ("restore_descriptors",),
             "Store the descriptors of every flavour, release, definition, deployment and pod that misses one (--all: of every row)",

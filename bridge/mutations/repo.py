@@ -126,6 +126,18 @@ async def _rescan_oci(repo: models.OciRepo) -> None:
         logger.warning("Could not rescan %s: %s", repo.reference, e, exc_info=True)
 
 
+async def rescan_all() -> int:
+    """Read every organization's repositories again, one after the other; how many there are."""
+    count = 0
+    async for repo in models.GithubRepo._default_manager.select_related("organization"):
+        await _rescan_one(repo, repo.organization)
+        count += 1
+    async for oci_repo in models.OciRepo._default_manager.all():
+        await _rescan_oci(oci_repo)
+        count += 1
+    return count
+
+
 async def rescan_repos(info: Info) -> list[types.GithubRepo]:
     """Rescan every tracked repository in the caller's organization: its GitHub repositories
     and the OCI repositories it imported (as `importRepo` would read them again).

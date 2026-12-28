@@ -1072,18 +1072,24 @@ class Release:
     def settings(self, info: Info) -> list["ReleaseSetting"]:
         from bridge.approvals import release_settings
 
-        return [
-            ReleaseSetting(
-                key=s["key"],
-                kind=s.get("kind"),
-                description=s.get("description"),
-                secret=bool(s.get("secret")),
-                optional=bool(s.get("optional")),
-                has_default=s.get("default") is not None,
-            )
-            for s in release_settings(cast(models.Release, self))
-            if s.get("key")
-        ]
+        return as_settings(release_settings(cast(models.Release, self)))
+
+    @strawberry_django.field(
+        description="The newer release an app running this one can be updated to, and what it asks for besides. Null when this is the newest. By version, without pre-releases; on a channel, its latest build."
+    )
+    def update(self, info: Info) -> Optional["ReleaseUpdate"]:
+        from bridge.updates import update_of
+
+        found = update_of(cast(models.Release, self))
+        if found is None:
+            return None
+        return ReleaseUpdate(
+            release=cast(Release, found.release),
+            scopes=found.scopes,
+            requirements=[Requirement(**r) for r in found.requirements],
+            settings=as_settings(found.settings),
+            asks_for_more=bool(found.scopes or found.requirements or found.settings),
+        )
 
     @strawberry_django.field(
         description="The subject manifest to pre-authorize in lok (createMandate): identifier, version, scopes, and the union of flavour requirements and settings."
@@ -1270,6 +1276,22 @@ class ReleaseSetting:
     )
 
 
+def as_settings(stored: list[dict]) -> list[ReleaseSetting]:
+    """Settings as an inspection stores them, as the API shows them."""
+    return [
+        ReleaseSetting(
+            key=s["key"],
+            kind=s.get("kind"),
+            description=s.get("description"),
+            secret=bool(s.get("secret")),
+            optional=bool(s.get("optional")),
+            has_default=s.get("default") is not None,
+        )
+        for s in stored
+        if s.get("key")
+    ]
+
+
 @strawberry.type(
     description="A service that a flavour requires in order to run (e.g. mikro, rekuest)."
 )
@@ -1289,6 +1311,23 @@ class Requirement:
     version: str | None = strawberry.field(
         default=None,
         description="The versions of the service the app was written for, as a specifier ('>=12.1,<14'). Advisory: an instance outside it is still used.",
+    )
+
+
+@strawberry.type(
+    description="A newer release of an app, and what it asks for that the one before it did not."
+)
+class ReleaseUpdate:
+    release: Release = strawberry.field(description="The newer release.")
+    scopes: list[str] = strawberry.field(description="The scopes it asks for besides.")
+    requirements: list[Requirement] = strawberry.field(
+        description="The services it uses besides."
+    )
+    settings: list[ReleaseSetting] = strawberry.field(
+        description="The settings it reads besides, or reads as another kind."
+    )
+    asks_for_more: bool = strawberry.field(
+        description="Whether it asks for anything besides: if not, only the images change."
     )
 
 

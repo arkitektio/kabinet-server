@@ -37,7 +37,7 @@ What this service declares:
   flavour again after the parser changed.
   `restore_collections` puts every definition imported before collections were stored in the
   collections its declaration names (read off its flavours' stored inspections).
-- Other jobs: none.
+- Other jobs: `purge_orphaned_stores` and `rescan_repos` (every tracked repository read again), both daily.
 - `upgrade_from` is `9.0.0`: the migration history restarted at `0001` there (blok language v2), so
   older hubs are refused (their database is reset). `bridge/0001_initial` is what `makemigrations`
   emits plus `VectorExtension()` as its first operation (the embedding columns need pgvector):

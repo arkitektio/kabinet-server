@@ -3671,6 +3671,11 @@ type Release @identified(by: "@kabinet/release") {
   settings: [ReleaseSetting!]!
 
   """
+  The newer release an app running this one can be updated to, and what it asks for besides. Null when this is the newest. By version, without pre-releases; on a channel, its latest build.
+  """
+  update: ReleaseUpdate
+
+  """
   The subject manifest to pre-authorize in lok (createMandate): identifier, version, scopes, and the union of flavour requirements and settings.
   """
   mandateManifest: UntypedParams!
@@ -3808,6 +3813,26 @@ type ReleaseSetting {
 
   """Whether the app brings a value of its own."""
   hasDefault: Boolean!
+}
+
+"""
+A newer release of an app, and what it asks for that the one before it did not.
+"""
+type ReleaseUpdate {
+  """The newer release."""
+  release: Release!
+
+  """The scopes it asks for besides."""
+  scopes: [String!]!
+
+  """The services it uses besides."""
+  requirements: [Requirement!]!
+
+  """The settings it reads besides, or reads as another kind."""
+  settings: [ReleaseSetting!]!
+
+  """Whether it asks for anything besides: if not, only the images change."""
+  asksForMore: Boolean!
 }
 
 """
